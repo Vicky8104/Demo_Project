@@ -1,30 +1,273 @@
+// import FinalSubmission from "../models/FinalSubmission.js";
+// import { createPDF } from "../utils/pdfGenerator.js";
+// import cloudinary from "../config/cloudinary.js";
+// import streamifier from "streamifier";
+// import CounselingConfig from "../models/CounselingConfig.js";
+// import Selection from "../models/Selections.js";
+// import mongoose from "mongoose";
+
+
+
+// // ========================================
+// // ✅ CHECK API
+// // ========================================
+// export const checkSubmission = async (req, res) => {
+//   try {
+//     const { email, post, area, subject } = req.body;
+
+//     // const endDate = new Date(process.env.FORM_END);
+//     // const now = new Date();
+//     // const isClosed = now > endDate;
+
+//     const config = await CounselingConfig.findOne({
+//       post,
+//       area,
+//       subject
+//     });
+//     const now = new Date();
+//     const isClosed =
+//       !config ||
+//       !config.isActive ||
+//       now < new Date(config.startDate) ||
+//       now > new Date(config.endDate);
+
+//     const exists = await FinalSubmission.findOne({
+//       email,
+//       post,
+//       area,
+//       subject,
+//     });
+
+//     return res.json({
+//       success: true,
+//       submitted: !!exists,
+//       pdfUrl: exists?.pdfUrl || null,
+//       isClosed,
+//     });
+
+//   } catch (err) {
+//     res.status(500).json({
+//       success: false,
+//       message: "Check failed",
+//     });
+//   }
+// };
+
+
+
+// export const finalSubmit = async (req, res) => {
+//   try {
+//     const { selectionId, candidate, selectionData, schools, choices } = req.body;
+
+//     // console.log("BODY:", req.body);
+//     // console.log("selectionId:", selectionId);
+
+//     // ========================================
+//     // ✅ BASIC VALIDATION
+//     // ========================================
+//     if (!selectionId) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Selection ID missing",
+//       });
+//     }
+
+//     if (!mongoose.Types.ObjectId.isValid(selectionId)) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Invalid Selection ID",
+//       });
+//     }
+
+//     if (!candidate || !selectionData || !choices) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Incomplete data",
+//       });
+//     }
+
+//     // ========================================
+//     // ✅ CHECK SELECTION EXISTS
+//     // ========================================
+//     const existingSelection = await Selection.findById(selectionId);
+
+//     if (!existingSelection) {
+//       return res.status(404).json({
+//         success: false,
+//         message: "Selection not found",
+//       });
+//     }
+
+//     // ========================================
+//     // ✅ DATE / CONFIG CHECK
+//     // ========================================
+//     const config = await CounselingConfig.findOne({
+//       post: selectionData?.post,
+//       area: selectionData?.area,
+//       subject: selectionData?.subject,
+//     });
+
+//     if (
+//       !config ||
+//       !config.isActive ||
+//       new Date() < new Date(config.startDate) ||
+//       new Date() > new Date(config.endDate)
+//     ) {
+//       return res.status(403).json({
+//         success: false,
+//         message: "Form date closed",
+//       });
+//     }
+
+//     // ========================================
+//     // ✅ DUPLICATE CHECK
+//     // ========================================
+//     const exists = await FinalSubmission.findOne({
+//       email: candidate?.email,
+//       post: selectionData?.post,
+//       area: selectionData?.area,
+//       subject: selectionData?.subject,
+//     });
+
+//     if (exists) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Already submitted",
+//         pdfUrl: exists.pdfUrl,
+//       });
+//     }
+
+//     // ========================================
+//     // ✅ PDF GENERATE
+//     // ========================================
+//     const pdfBuffer = await createPDF({
+//       candidate,
+//       selectionData,
+//       schools,
+//       choices,
+//     });
+
+//     // ========================================
+//     // ✅ CLOUDINARY UPLOAD
+//     // ========================================
+//     const upload = await new Promise((resolve, reject) => {
+//       const stream = cloudinary.uploader.upload_stream(
+//         {
+//           resource_type: "raw",
+//           folder: "pdfs",
+//           public_id: `${selectionData.post}${selectionData.area}${selectionData.subject}${selectionData.rollNo}180711.pdf`,
+//         },
+//         (err, result) => {
+//           if (err) reject(err);
+//           else resolve(result);
+//         }
+//       );
+
+//       streamifier.createReadStream(pdfBuffer).pipe(stream);
+//     });
+
+//     // ========================================
+//     // ✅ SAVE FINAL SUBMISSION
+//     // ========================================
+//     const saved = await FinalSubmission.create({
+//       selectionId,
+
+//       // candidate
+//       candidateId: candidate?._id,
+//       name: candidate?.name,
+//       fatherName: candidate?.fatherName,
+//       dob: candidate?.dob,
+//       gender: candidate?.gender,
+//       maritalStatus: candidate?.maritalStatus,
+//       homeDistrict: candidate?.homeDistrict,
+//       category: candidate?.category,
+//       email: candidate?.email,
+//       mobile: candidate?.mobile,
+//       ifOther: candidate?.ifOther,
+
+//       // selection
+//       post: selectionData?.post,
+//       area: selectionData?.area,
+//       subject: selectionData?.subject,
+//       rollNo: selectionData?.rollNo,
+//       meritNo: selectionData?.meritNo,
+//       selCategory: selectionData?.selCategory,
+//       splCategory: selectionData?.splCategory,
+
+//       // choices
+//       choices,
+
+//       // pdf
+//       pdfUrl: upload.secure_url,
+
+//       status: "submitted",
+//     });
+
+//     // ========================================
+//     // ✅ UPDATE SELECTION STATUS
+//     // ========================================
+//     const updatedSelection = await Selection.findByIdAndUpdate(
+//       selectionId,
+//       { $set: { status: "Submitted" } },
+//       {
+//         returnDocument: "after",
+//         runValidators: true,
+//       }
+//     );
+
+//     // console.log("Updated Selection:", updatedSelection);
+
+//     // ========================================
+//     // ✅ FINAL RESPONSE
+//     // ========================================
+//     return res.json({
+//       success: true,
+//       message: "Form submitted successfully",
+//       pdfUrl: upload.secure_url,
+//       data: saved,
+//     });
+
+//   } catch (err) {
+//     // console.log("FINAL ERROR:", err);
+
+//     return res.status(500).json({
+//       success: false,
+//       message: err.message || "Error in final submit",
+//     });
+//   }
+// };
+
+
+
+
+
+
+
 import FinalSubmission from "../models/FinalSubmission.js";
 import { createPDF } from "../utils/pdfGenerator.js";
 import cloudinary from "../config/cloudinary.js";
 import streamifier from "streamifier";
 import CounselingConfig from "../models/CounselingConfig.js";
 import Selection from "../models/Selections.js";
+import School from "../models/School.js";
 import mongoose from "mongoose";
 
-
-
 // ========================================
-// ✅ CHECK API
+// CHECK SUBMISSION
 // ========================================
+
 export const checkSubmission = async (req, res) => {
   try {
     const { email, post, area, subject } = req.body;
-
-    // const endDate = new Date(process.env.FORM_END);
-    // const now = new Date();
-    // const isClosed = now > endDate;
 
     const config = await CounselingConfig.findOne({
       post,
       area,
       subject
     });
+
     const now = new Date();
+
     const isClosed =
       !config ||
       !config.isActive ||
@@ -35,76 +278,104 @@ export const checkSubmission = async (req, res) => {
       email,
       post,
       area,
-      subject,
+      subject
     });
 
     return res.json({
       success: true,
       submitted: !!exists,
       pdfUrl: exists?.pdfUrl || null,
-      isClosed,
+      isClosed
     });
 
   } catch (err) {
-    res.status(500).json({
+    console.error("CHECK SUBMISSION ERROR:", err);
+
+    return res.status(500).json({
       success: false,
-      message: "Check failed",
+      message: "Check failed"
     });
   }
 };
 
 
+// ========================================
+// FINAL SUBMIT
+// ========================================
 
 export const finalSubmit = async (req, res) => {
   try {
-    const { selectionId, candidate, selectionData, schools, choices } = req.body;
 
-    // console.log("BODY:", req.body);
-    // console.log("selectionId:", selectionId);
+    const {
+      selectionId,
+      candidate,
+      selectionData,
+      choices
+    } = req.body;
 
     // ========================================
-    // ✅ BASIC VALIDATION
+    // BASIC VALIDATION
     // ========================================
+
     if (!selectionId) {
       return res.status(400).json({
         success: false,
-        message: "Selection ID missing",
+        message: "Selection ID missing"
       });
     }
 
     if (!mongoose.Types.ObjectId.isValid(selectionId)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid Selection ID",
+        message: "Invalid Selection ID"
       });
     }
 
-    if (!candidate || !selectionData || !choices) {
+    if (
+      !candidate ||
+      !selectionData ||
+      !Array.isArray(choices)
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Incomplete data",
+        message: "Incomplete data"
       });
     }
 
     // ========================================
-    // ✅ CHECK SELECTION EXISTS
+    // MINIMUM SCHOOL VALIDATION
     // ========================================
-    const existingSelection = await Selection.findById(selectionId);
+
+    if (choices.length < 1) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select at least one school"
+      });
+    }
+
+    // ========================================
+    // VALIDATE SELECTION
+    // ========================================
+
+    const existingSelection = await Selection.findById(
+      selectionId
+    );
 
     if (!existingSelection) {
       return res.status(404).json({
         success: false,
-        message: "Selection not found",
+        message: "Selection not found"
       });
     }
 
     // ========================================
-    // ✅ DATE / CONFIG CHECK
+    // CONFIG / DATE CHECK
     // ========================================
+
     const config = await CounselingConfig.findOne({
-      post: selectionData?.post,
-      area: selectionData?.area,
-      subject: selectionData?.subject,
+      post: selectionData.post,
+      area: selectionData.area,
+      subject: selectionData.subject
     });
 
     if (
@@ -115,64 +386,153 @@ export const finalSubmit = async (req, res) => {
     ) {
       return res.status(403).json({
         success: false,
-        message: "Form date closed",
+        message: "Form date closed"
       });
     }
 
     // ========================================
-    // ✅ DUPLICATE CHECK
+    // DUPLICATE SUBMISSION CHECK
     // ========================================
+
     const exists = await FinalSubmission.findOne({
-      email: candidate?.email,
-      post: selectionData?.post,
-      area: selectionData?.area,
-      subject: selectionData?.subject,
+      email: candidate.email,
+      post: selectionData.post,
+      area: selectionData.area,
+      subject: selectionData.subject
     });
 
     if (exists) {
       return res.status(400).json({
         success: false,
         message: "Already submitted",
-        pdfUrl: exists.pdfUrl,
+        pdfUrl: exists.pdfUrl
       });
     }
 
     // ========================================
-    // ✅ PDF GENERATE
+    // VALIDATE SCHOOL IDS
     // ========================================
+
+    const selectedIds = choices.map(id => String(id));
+
+    // Duplicate ID protection
+    if (
+      new Set(selectedIds).size !== selectedIds.length
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Duplicate school choices found"
+      });
+    }
+
+    // Validate MongoDB ObjectIds
+    if (
+      selectedIds.some(
+        id => !mongoose.Types.ObjectId.isValid(id)
+      )
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid school ID"
+      });
+    }
+
+    // ========================================
+    // FETCH ONLY SELECTED SCHOOLS
+    // ========================================
+
+    const schoolDocuments = await School.find({
+      _id: {
+        $in: selectedIds
+      },
+
+      // IMPORTANT:
+      // Agar School schema mein post, area, subject
+      // fields hain toh unki matching bhi add karein.
+    }).lean();
+
+    // Check all IDs exist
+    if (schoolDocuments.length !== selectedIds.length) {
+      return res.status(400).json({
+        success: false,
+        message: "Some selected schools do not exist"
+      });
+    }
+
+    // Preserve user preference order
+    const selectedSchools = selectedIds.map(id => {
+
+      return schoolDocuments.find(
+        school => String(school._id) === id
+      );
+
+    });
+
+    // Convert to names
+    const selectedSchoolNames = selectedSchools.map(
+      school => school.schoolName || school.name || ""
+    );
+
+    if (selectedSchoolNames.some(name => !name)) {
+      return res.status(400).json({
+        success: false,
+        message: "School name missing"
+      });
+    }
+
+    // ========================================
+    // GENERATE PDF
+    // ONLY SELECTED SCHOOLS
+    // ========================================
+
     const pdfBuffer = await createPDF({
       candidate,
       selectionData,
-      schools,
-      choices,
+
+      schools: selectedSchools,
+
+      choices: selectedSchoolNames
     });
 
     // ========================================
-    // ✅ CLOUDINARY UPLOAD
+    // CLOUDINARY UPLOAD
     // ========================================
+
     const upload = await new Promise((resolve, reject) => {
+
       const stream = cloudinary.uploader.upload_stream(
         {
           resource_type: "raw",
           folder: "pdfs",
-          public_id: `${selectionData.post}${selectionData.area}${selectionData.subject}${selectionData.rollNo}180711.pdf`,
+
+          public_id: `${selectionData.post}${selectionData.area}${selectionData.subject}${selectionData.rollNo}180711.pdf`
         },
+
         (err, result) => {
-          if (err) reject(err);
-          else resolve(result);
+          if (err) {
+            reject(err);
+          } else {
+            resolve(result);
+          }
         }
       );
 
-      streamifier.createReadStream(pdfBuffer).pipe(stream);
+      streamifier
+        .createReadStream(pdfBuffer)
+        .pipe(stream);
+
     });
 
     // ========================================
-    // ✅ SAVE FINAL SUBMISSION
+    // SAVE DATABASE
+    // ONLY SELECTED SCHOOLS
     // ========================================
+
     const saved = await FinalSubmission.create({
+
       selectionId,
 
-      // candidate
+      // CANDIDATE DETAILS
       candidateId: candidate?._id,
       name: candidate?.name,
       fatherName: candidate?.fatherName,
@@ -185,7 +545,7 @@ export const finalSubmit = async (req, res) => {
       mobile: candidate?.mobile,
       ifOther: candidate?.ifOther,
 
-      // selection
+      // SELECTION DETAILS
       post: selectionData?.post,
       area: selectionData?.area,
       subject: selectionData?.subject,
@@ -194,45 +554,51 @@ export const finalSubmit = async (req, res) => {
       selCategory: selectionData?.selCategory,
       splCategory: selectionData?.splCategory,
 
-      // choices
-      choices,
+      // ONLY SELECTED SCHOOL NAMES
+      choices: selectedSchoolNames,
 
-      // pdf
+      // PDF URL
       pdfUrl: upload.secure_url,
 
-      status: "submitted",
+      status: "submitted"
     });
 
     // ========================================
-    // ✅ UPDATE SELECTION STATUS
+    // UPDATE SELECTION STATUS
     // ========================================
-    const updatedSelection = await Selection.findByIdAndUpdate(
+
+    await Selection.findByIdAndUpdate(
       selectionId,
-      { $set: { status: "Submitted" } },
+      {
+        $set: {
+          status: "Submitted"
+        }
+      },
       {
         returnDocument: "after",
-        runValidators: true,
+        runValidators: true
       }
     );
 
-    // console.log("Updated Selection:", updatedSelection);
+    // ========================================
+    // FINAL RESPONSE
+    // ========================================
 
-    // ========================================
-    // ✅ FINAL RESPONSE
-    // ========================================
     return res.json({
       success: true,
       message: "Form submitted successfully",
       pdfUrl: upload.secure_url,
-      data: saved,
+      data: saved
     });
 
   } catch (err) {
-    // console.log("FINAL ERROR:", err);
+
+    console.error("FINAL SUBMIT ERROR:", err);
 
     return res.status(500).json({
       success: false,
-      message: err.message || "Error in final submit",
+      message: err.message || "Error in final submit"
     });
   }
 };
+
