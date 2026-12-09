@@ -506,7 +506,7 @@ const safeRollNo = String(
 ).replace(/[^a-zA-Z0-9_-]/g, "_");
 
 const pdfFileName =
-  `${safeRollNo}_${timestamp}_${uniqueId}`;
+  `${safeRollNo}_${timestamp}_${uniqueId}.pdf`;
 
 
     const upload = await new Promise((resolve, reject) => {
