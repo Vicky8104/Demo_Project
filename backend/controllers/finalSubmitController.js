@@ -498,30 +498,64 @@ export const finalSubmit = async (req, res) => {
     // CLOUDINARY UPLOAD
     // ========================================
 
+    const uniqueId = crypto.randomUUID();
+const timestamp = Date.now();
+
+const safeRollNo = String(
+  selectionData.rollNo || "NO-ROLL"
+).replace(/[^a-zA-Z0-9_-]/g, "_");
+
+const pdfFileName =
+  `${safeRollNo}_${timestamp}_${uniqueId}`;
+
+
     const upload = await new Promise((resolve, reject) => {
 
-      const stream = cloudinary.uploader.upload_stream(
-        {
-          resource_type: "raw",
-          folder: "pdfs",
+  const stream = cloudinary.uploader.upload_stream(
+    {
+      resource_type: "raw",
+      folder: "pdfs",
+      public_id: pdfFileName,
+      overwrite: false
+    },
 
-          public_id: `${selectionData.post}${selectionData.area}${selectionData.subject}${selectionData.rollNo}180711.pdf`
-        },
+    (err, result) => {
+      if (err) reject(err);
+      else resolve(result);
+    }
+  );
 
-        (err, result) => {
-          if (err) {
-            reject(err);
-          } else {
-            resolve(result);
-          }
-        }
-      );
+  streamifier
+    .createReadStream(pdfBuffer)
+    .pipe(stream);
 
-      streamifier
-        .createReadStream(pdfBuffer)
-        .pipe(stream);
+});
+    
 
-    });
+    // const upload = await new Promise((resolve, reject) => {
+
+    //   const stream = cloudinary.uploader.upload_stream(
+    //     {
+    //       resource_type: "raw",
+    //       folder: "pdfs",
+
+    //       public_id: `${selectionData.post}${selectionData.area}${selectionData.subject}${selectionData.rollNo}180711.pdf`
+    //     },
+
+    //     (err, result) => {
+    //       if (err) {
+    //         reject(err);
+    //       } else {
+    //         resolve(result);
+    //       }
+    //     }
+    //   );
+
+    //   streamifier
+    //     .createReadStream(pdfBuffer)
+    //     .pipe(stream);
+
+    // });
 
     // ========================================
     // SAVE DATABASE
