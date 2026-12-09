@@ -88,7 +88,7 @@ export default function Header({ toggleSidebar }) {
           <div className="marquee">
             <div className="marquee-container1">
               <div className="marquee-text">
-                📢 चतुर्थ श्रेणी कर्मचारी पदस्थापन काउंसलिंग परामर्श (Counselling Form) द्वितीय चरण हेतु अन्तिम तिथि 22.09.2026 को सांय 0600 बजे है। 
+                📢 अध्यापक लेवल प्रथम व द्वितीय (NONTSP & TSP) पदस्थापन स्थान आवंटन काउंसलिंग परामर्श (Counselling Form) हेतु अन्तिम तिथि 01.01.2027 को सांय 06:00 बजे है। 
               </div>
             </div>
           </div>
