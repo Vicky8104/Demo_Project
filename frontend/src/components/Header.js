@@ -88,7 +88,7 @@ export default function Header({ toggleSidebar }) {
           <div className="marquee">
             <div className="marquee-container1">
               <div className="marquee-text">
-                📢 अध्यापक लेवल प्रथम व द्वितीय (NONTSP & TSP) पदस्थापन स्थान आवंटन काउंसलिंग परामर्श (Counselling Form) Portal Not started है। 
+                📢 अध्यापक लेवल प्रथम व द्वितीय (NONTSP & TSP) पदस्थापन स्थान आवंटन काउंसलिंग परामर्श (Counselling Form) Portal Not started.
               </div>
             </div>
           </div>
