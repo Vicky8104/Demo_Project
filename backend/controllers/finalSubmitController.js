@@ -498,15 +498,34 @@ export const finalSubmit = async (req, res) => {
     // CLOUDINARY UPLOAD
     // ========================================
 
-    const uniqueId = crypto.randomUUID();
+//     const uniqueId = crypto.randomUUID();
+// const timestamp = Date.now();
+
+// const safeRollNo = String(
+//   selectionData.rollNo || "NO-ROLL"
+// ).replace(/[^a-zA-Z0-9_-]/g, "_");
+
+// const pdfFileName =
+//   `${safeRollNo}_${timestamp}_${uniqueId}.pdf`;
+
+
+const uniqueId = crypto.randomUUID();
 const timestamp = Date.now();
 
-const safeRollNo = String(
-  selectionData.rollNo || "NO-ROLL"
-).replace(/[^a-zA-Z0-9_-]/g, "_");
+const safePost = String(selectionData.post || "NO-POST")
+  .replace(/[^a-zA-Z0-9_-]/g, "_");
+
+const safeArea = String(selectionData.area || "NO-AREA")
+  .replace(/[^a-zA-Z0-9_-]/g, "_");
+
+const safeSubject = String(selectionData.subject || "NO-SUBJECT")
+  .replace(/[^a-zA-Z0-9_-]/g, "_");
+
+const safeRollNo = String(selectionData.rollNo || "NO-ROLL")
+  .replace(/[^a-zA-Z0-9_-]/g, "_");
 
 const pdfFileName =
-  `${safeRollNo}_${timestamp}_${uniqueId}.pdf`;
+  `${safePost}_${safeArea}_${safeSubject}_${safeRollNo}_${timestamp}_${uniqueId}.pdf`;
 
 
     const upload = await new Promise((resolve, reject) => {
