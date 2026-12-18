@@ -1296,7 +1296,7 @@ export default function SchoolChoice() {
 
   return (
     <>
-      <div className="personal-data">
+      <div className="school-choice-data">
 
         {loading && <Loader />}
 
