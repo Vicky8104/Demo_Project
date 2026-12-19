@@ -108,6 +108,7 @@ button:hover {
 @media (max-width: 768px) {
   .personal-data{
     width:100%;
+    padding-top:50px;
   }
   .form-grid {
     grid-template-columns: 125px 1fr;
