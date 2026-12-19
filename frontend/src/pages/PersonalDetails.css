@@ -1,5 +1,5 @@
 .personal-data {
-  max-width: 1000px;
+  width: 1200px;
   margin: 20px auto;
   background: white;
   padding: 20px;
@@ -106,6 +106,10 @@ button:hover {
 
 /* 🔥 TABLET VIEW */
 @media (max-width: 768px) {
+  .personal-data{
+    width:100%;
+    padding-top:160px;
+  }
   .form-grid {
     grid-template-columns: 125px 1fr;
   }
