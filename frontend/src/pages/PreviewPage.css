@@ -1,5 +1,5 @@
 .preview-personal-data{
-  
+  width:1200px;
   margin: 40px auto;
   background: white;
   padding: 35px;
@@ -38,6 +38,9 @@ width:auto;
 
 /* 🔥 TABLET VIEW */
 @media (max-width: 768px) {
+  .preview-personal-data{
+    width:100%;
+  }
   .form-grid {
     grid-template-columns: 125px 1fr;
   }
@@ -59,7 +62,9 @@ width:auto;
     padding: 20px;
     margin: 20px;
   }
-
+.preview-personal-data{
+  width:100%
+}
   .form-grid {
     grid-template-columns: 1fr;
     /* 🔥 SINGLE COLUMN */
